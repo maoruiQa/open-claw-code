@@ -4,6 +4,7 @@ import type { Part } from "@opencode-ai/sdk"
 import type { WhatsAppOriginMetadata } from "../../shared/types.js"
 import type { WhatsAppInboundMessage } from "./inbound-message.js"
 import { WhatsAppNotifier } from "./notifier.js"
+import { WhatsAppPairingService } from "./pairing-service.js"
 import { WhatsAppPolicy } from "./policy.js"
 import { WhatsAppReceiveBindings } from "./receive-bindings.js"
 import { WhatsAppInjectedRequestStore } from "./request-store.js"
@@ -72,14 +73,20 @@ export class WhatsAppSessionInjector {
     private readonly client: PluginClient,
     private readonly policy: WhatsAppPolicy,
     private readonly notifier: WhatsAppNotifier,
+    private readonly pairingService: WhatsAppPairingService,
     private readonly bindings: WhatsAppReceiveBindings,
     private readonly requestStore: WhatsAppInjectedRequestStore,
   ) {}
 
   async handleInboundMessage(message: WhatsAppInboundMessage): Promise<{
     accepted: boolean
-    reason?: "unbound"
+    reason?: "unbound" | "paired"
   }> {
+    const pairing = await this.pairingService.tryConsumeInboundPairing(message)
+    if (pairing) {
+      return { accepted: false, reason: "paired" }
+    }
+
     this.policy.assertAllowedSender(message.sender, message.accountId)
 
     const binding = this.bindings.getBindingForAccount(message.accountId)

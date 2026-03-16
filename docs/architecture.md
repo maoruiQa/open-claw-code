@@ -9,13 +9,15 @@ Open Coding Claw is an OpenCode plugin-first orchestration layer for hierarchica
 2. Specialist subagents
    `frontend-agent`, `backend-agent`, `research-agent`, `review-agent`, `computer-use-agent`, and `explore-agent`.
 3. Shared infrastructure
-   Task routing, execution policy, peer messaging, session state, WhatsApp notification policy, and computer-use safety policy.
+   Task routing, execution policy, peer messaging, session state, WhatsApp pairing/notification policy, MCP baseline, and computer-use safety policy.
 
 ## Core rules
 
 - `claw-master` never writes code directly.
 - Implementation work is delegated to specialist agents.
 - Peer-to-peer subagent messaging is allowed through a typed internal bus.
+- MCP servers for docs, research, and browser automation are enabled by default.
+- MCP tool visibility is shaped by agent role and can be overridden per agent with `mcpProfile`.
 - WhatsApp responses are concise and do not expose internal execution steps.
 - Computer-use actions require approval gates for risky operations.
 
@@ -26,7 +28,10 @@ Open Coding Claw is an OpenCode plugin-first orchestration layer for hierarchica
 - task router and session store
 - peer message bus with ACL enforcement
 - WhatsApp ingress/notifier primitives and notification redaction
+- QR-based WhatsApp pairing for per-account user approval
 - Baileys-based WhatsApp Web bridge with persisted multi-file auth state, QR login, and reconnect-on-start when credentials already exist
+- built-in MCP baseline for Context7, Tavily, and Playwright
+- role-scoped MCP profiles with practical defaults for frontend, backend, research, review, computer-use, and explore
 - computer-use safety policy
 - OpenCode plugin entrypoint and tool surface
 

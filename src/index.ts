@@ -9,6 +9,8 @@ import { TaskRouter } from "./orchestrator/task-router.js"
 import {
   WhatsAppInjectedRequestStore,
   WhatsAppNotifier,
+  WhatsAppPairingServer,
+  WhatsAppPairingService,
   WhatsAppPolicy,
   WhatsAppReceiveBindings,
   WhatsAppSessionInjector,
@@ -16,6 +18,7 @@ import {
   extractWhatsAppOriginMetadata,
 } from "./integrations/whatsapp/index.js"
 import { loadOpenCodingClawConfig } from "./shared/config.js"
+import { buildOpenCodeMcpConfig } from "./shared/mcp-config.js"
 import { toOpenCodeAgentConfig } from "./shared/plugin-config.js"
 import { createTools } from "./tools/index.js"
 
@@ -26,8 +29,20 @@ const OpenCodingClawPlugin: Plugin = async (ctx) => {
   const router = new TaskRouter(registry)
   const sessionStore = new SessionStore()
   const messageBus = new PeerMessageBus(policy)
-  const whatsappPolicy = new WhatsAppPolicy(clawConfig.whatsapp)
   const whatsappBridge = createWhatsAppWebBridge(clawConfig.whatsapp)
+  const whatsappPairingServer = new WhatsAppPairingServer(
+    clawConfig.whatsapp.pairing.serverHost,
+    clawConfig.whatsapp.pairing.serverPort,
+  )
+  const whatsappPairing = new WhatsAppPairingService(
+    clawConfig.whatsapp,
+    whatsappBridge,
+    whatsappPairingServer,
+  )
+  const whatsappPolicy = new WhatsAppPolicy(
+    clawConfig.whatsapp,
+    (accountId) => whatsappPairing.listApprovedSenders(accountId),
+  )
   const whatsappBindings = new WhatsAppReceiveBindings()
   const whatsappRequests = new WhatsAppInjectedRequestStore()
   const notifier = new WhatsAppNotifier(whatsappBridge, whatsappPolicy)
@@ -35,6 +50,7 @@ const OpenCodingClawPlugin: Plugin = async (ctx) => {
     ctx.client,
     whatsappPolicy,
     notifier,
+    whatsappPairing,
     whatsappBindings,
     whatsappRequests,
   )
@@ -57,11 +73,14 @@ const OpenCodingClawPlugin: Plugin = async (ctx) => {
 
   return {
     tool: createTools({
+      clawConfig,
+      agentRegistry: registry,
       coordinator,
       messageBus,
       sessionStore,
       whatsappBridge,
       whatsappBindings,
+      whatsappPairing,
     }),
     event: async ({ event }) => {
       switch (event.type) {
@@ -97,7 +116,14 @@ const OpenCodingClawPlugin: Plugin = async (ctx) => {
       const nextAgents: Record<string, unknown> = { ...existingAgents }
 
       for (const definition of registry.values()) {
-        nextAgents[definition.name] = toOpenCodeAgentConfig(definition)
+        nextAgents[definition.name] = toOpenCodeAgentConfig(definition, clawConfig)
+      }
+
+      if (clawConfig.mcp.enabled) {
+        config.mcp = {
+          ...((config.mcp as Record<string, unknown> | undefined) ?? {}),
+          ...buildOpenCodeMcpConfig(clawConfig),
+        }
       }
 
       config.agent = nextAgents

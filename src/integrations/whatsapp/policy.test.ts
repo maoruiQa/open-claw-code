@@ -1,20 +1,12 @@
 import { describe, expect, test } from "vitest"
 
+import { createDefaultConfig } from "../../shared/default-config.js"
 import { WhatsAppPolicy } from "./policy.js"
 
 describe("whatsapp policy", () => {
   test("redacts secrets and keeps updates concise", () => {
-    const policy = new WhatsAppPolicy({
-      enabled: true,
-      allowedSenders: [],
-      suppressExecutionTrace: true,
-      authDir: ".opencode/whatsapp-session",
-      printQrInTerminal: false,
-      defaultTarget: undefined,
-      browserLabel: ["Open Coding Claw", "plugin", "0.1.0"],
-      defaultAccount: "default",
-      accounts: {},
-    })
+    const config = createDefaultConfig()
+    const policy = new WhatsAppPolicy(config.whatsapp)
 
     expect(
       policy.formatNotification({
@@ -25,17 +17,9 @@ describe("whatsapp policy", () => {
   })
 
   test("enforces allowed senders when configured", () => {
-    const policy = new WhatsAppPolicy({
-      enabled: true,
-      allowedSenders: ["trusted@c.us"],
-      suppressExecutionTrace: true,
-      authDir: ".opencode/whatsapp-session",
-      printQrInTerminal: false,
-      defaultTarget: undefined,
-      browserLabel: ["Open Coding Claw", "plugin", "0.1.0"],
-      defaultAccount: "default",
-      accounts: {},
-    })
+    const config = createDefaultConfig()
+    config.whatsapp.allowedSenders = ["trusted@c.us"]
+    const policy = new WhatsAppPolicy(config.whatsapp)
 
     expect(() => policy.assertAllowedSender("unknown@c.us")).toThrow(
       "Unauthorized WhatsApp sender: unknown@c.us",
@@ -43,17 +27,9 @@ describe("whatsapp policy", () => {
   })
 
   test("accepts normalized e164 and jid variants", () => {
-    const policy = new WhatsAppPolicy({
-      enabled: true,
-      allowedSenders: ["+15551234567"],
-      suppressExecutionTrace: true,
-      authDir: ".opencode/whatsapp-session",
-      printQrInTerminal: false,
-      defaultTarget: undefined,
-      browserLabel: ["Open Coding Claw", "plugin", "0.1.0"],
-      defaultAccount: "default",
-      accounts: {},
-    })
+    const config = createDefaultConfig()
+    config.whatsapp.allowedSenders = ["+15551234567"]
+    const policy = new WhatsAppPolicy(config.whatsapp)
 
     expect(() => policy.assertAllowedSender("15551234567@s.whatsapp.net")).not.toThrow()
   })

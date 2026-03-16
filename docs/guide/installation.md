@@ -76,6 +76,8 @@ npm run typecheck
 npm run test
 ```
 
+If you want Tavily-backed research MCP tools, export `TAVILY_API_KEY` before launching OpenCode.
+
 ## Step 4: Register the plugin in OpenCode
 
 OpenCode needs to load this plugin from the local checkout.
@@ -131,11 +133,20 @@ Start with a safe baseline:
     "authDir": ".opencode/whatsapp-session",
     "printQrInTerminal": true,
     "accounts": {}
+  },
+  "mcp": {
+    "enabled": true,
+    "builtin": {
+      "context7": true,
+      "tavily": true,
+      "playwright": true
+    }
   }
 }
 ```
 
 If the user wants account-specific WhatsApp setup, extend `whatsapp.accounts`.
+If the user wants to change agent MCP scope, set `agents.<agent>.mcpProfile`.
 
 ## Step 6: Understand the default agent model mapping
 
@@ -150,6 +161,16 @@ Open Coding Claw already ships with role-based defaults:
 - `explore-agent`: `openai/gpt-5-mini`
 
 Do not change these unless the user explicitly asks.
+
+Default MCP profile mapping:
+
+- `claw-master`: `primary`
+- `frontend-agent`: `frontend-execution`
+- `backend-agent`: `backend-execution`
+- `research-agent`: `research-heavy`
+- `review-agent`: `review-readonly`
+- `computer-use-agent`: `computer-use`
+- `explore-agent`: `explore-light`
 
 ## Step 7: Verify the installation
 
@@ -169,6 +190,7 @@ npm run test
 ```
 
 If you can inspect the OpenCode config, confirm that the plugin entry is present.
+If the session is running, `claw_mcp_status` shows the effective MCP servers and agent MCP profiles.
 
 ## Step 8: Optional WhatsApp setup
 
@@ -178,11 +200,15 @@ If the user wants WhatsApp control:
 2. open the target session
 3. run `claw_whatsapp_login`
 4. scan the QR code
-5. run `claw_whatsapp_receive_on`
+5. run `claw_whatsapp_pairing_start`
+6. let the user scan the generated pairing QR code
+7. let the user send the generated `PAIR <code>` message from WhatsApp
+8. run `claw_whatsapp_receive_on`
 
 Important runtime behavior:
 
 - WhatsApp receive is off by default
+- new users are paired per WhatsApp account
 - one WhatsApp account can be receive-enabled in only one session at a time
 - one session can bind multiple WhatsApp accounts
 - WhatsApp-originated messages receive short start and finish replies

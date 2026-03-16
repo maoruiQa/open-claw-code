@@ -2,7 +2,14 @@ import { tool, type ToolDefinition } from "@opencode-ai/plugin/tool"
 
 import { AST_TOOLKIT } from "./ast/index.js"
 import { LSP_TOOLKIT } from "./lsp/index.js"
+import type { AgentDefinition, OpenCodingClawConfig } from "../shared/types.js"
+import {
+  buildOpenCodeMcpConfig,
+  resolveAgentMcpProfile,
+  resolveMcpProfileToolIds,
+} from "../shared/mcp-config.js"
 import type { WhatsAppWebBridge } from "../integrations/whatsapp/index.js"
+import { WhatsAppPairingService } from "../integrations/whatsapp/pairing-service.js"
 import { WhatsAppReceiveBindings } from "../integrations/whatsapp/receive-bindings.js"
 import { ClawCoordinator } from "../orchestrator/coordinator.js"
 import { PeerMessageBus } from "../orchestrator/message-bus.js"
@@ -10,11 +17,14 @@ import { SessionStore } from "../orchestrator/session-store.js"
 import type { AgentName, TaskClass } from "../shared/types.js"
 
 export function createTools(args: {
+  clawConfig: OpenCodingClawConfig
+  agentRegistry: Map<AgentName, AgentDefinition>
   coordinator: ClawCoordinator
   messageBus: PeerMessageBus
   sessionStore: SessionStore
   whatsappBridge: WhatsAppWebBridge
   whatsappBindings: WhatsAppReceiveBindings
+  whatsappPairing: WhatsAppPairingService
 }): Record<string, ToolDefinition> {
   const claw_delegate_task = tool({
     description: "Create a typed delegated task for an Open Coding Claw subagent.",
@@ -123,6 +133,31 @@ export function createTools(args: {
     },
   })
 
+  const claw_mcp_status = tool({
+    description: "Inspect built-in MCP server wiring and the effective MCP tool profile for each agent.",
+    args: {},
+    execute: async () => {
+      return JSON.stringify({
+        enabled: args.clawConfig.mcp.enabled,
+        builtin: args.clawConfig.mcp.builtin,
+        servers: buildOpenCodeMcpConfig(args.clawConfig),
+        agents: Object.fromEntries(
+          [...args.agentRegistry.values()].map((definition) => {
+            const override = args.clawConfig.agents[definition.name]
+            const profile = resolveAgentMcpProfile(definition, override)
+            return [
+              definition.name,
+              {
+                profile,
+                toolIds: resolveMcpProfileToolIds(profile, args.clawConfig),
+              },
+            ]
+          }),
+        ),
+      }, null, 2)
+    },
+  })
+
   const claw_whatsapp_status = tool({
     description: "Return WhatsApp account login states and active session receive bindings.",
     args: {},
@@ -131,6 +166,8 @@ export function createTools(args: {
         defaultAccountId: args.whatsappBridge.resolveDefaultAccountId(),
         accounts: await args.whatsappBridge.listLoginStates(),
         bindings: args.whatsappBindings.listBindings(),
+        pendingPairings: args.whatsappPairing.listPending(),
+        approvedUsers: args.whatsappPairing.listApproved(),
       }, null, 2)
     },
   })
@@ -184,17 +221,63 @@ export function createTools(args: {
     },
   })
 
+  const claw_whatsapp_pairing_start = tool({
+    description: "Create a new QR-based pairing request for a WhatsApp account.",
+    args: {
+      account_id: tool.schema.string().optional().describe("Optional WhatsApp account id."),
+    },
+    execute: async (input) => {
+      return JSON.stringify(await args.whatsappPairing.startPairing(input.account_id), null, 2)
+    },
+  })
+
+  const claw_whatsapp_pairing_pending = tool({
+    description: "List pending QR/user pairing requests.",
+    args: {
+      account_id: tool.schema.string().optional().describe("Optional WhatsApp account id."),
+    },
+    execute: async (input) => {
+      return JSON.stringify(args.whatsappPairing.listPending(input.account_id), null, 2)
+    },
+  })
+
+  const claw_whatsapp_pairing_approved = tool({
+    description: "List approved WhatsApp users that are paired to accounts.",
+    args: {
+      account_id: tool.schema.string().optional().describe("Optional WhatsApp account id."),
+    },
+    execute: async (input) => {
+      return JSON.stringify(args.whatsappPairing.listApproved(input.account_id), null, 2)
+    },
+  })
+
+  const claw_whatsapp_pairing_revoke = tool({
+    description: "Revoke an approved WhatsApp user from one account.",
+    args: {
+      account_id: tool.schema.string().describe("WhatsApp account id."),
+      sender: tool.schema.string().describe("Authorized sender id to revoke."),
+    },
+    execute: async (input) => {
+      return JSON.stringify(args.whatsappPairing.revoke(input.account_id, input.sender), null, 2)
+    },
+  })
+
   return {
     claw_delegate_task,
     claw_send_peer_message,
     claw_read_peer_inbox,
     claw_ack_peer_message,
     claw_session_get,
+    claw_mcp_status,
     claw_preview_whatsapp_notification,
     claw_whatsapp_status,
     claw_whatsapp_login,
     claw_whatsapp_receive_on,
     claw_whatsapp_receive_off,
     claw_whatsapp_receive_bindings,
+    claw_whatsapp_pairing_start,
+    claw_whatsapp_pairing_pending,
+    claw_whatsapp_pairing_approved,
+    claw_whatsapp_pairing_revoke,
   }
 }

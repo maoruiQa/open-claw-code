@@ -34,6 +34,21 @@ export function createDefaultConfig(): OpenCodingClawConfig {
       browserLabel: ["Open Coding Claw", "plugin", "0.1.0"],
       defaultAccount: "default",
       accounts: {},
+      pairing: {
+        enabled: true,
+        tokenTtlMinutes: 15,
+        serverHost: "127.0.0.1",
+        serverPort: undefined,
+      },
+    },
+    mcp: {
+      enabled: true,
+      builtin: {
+        context7: true,
+        tavily: true,
+        playwright: true,
+      },
+      servers: {},
     },
     computerUse: {
       requireConfirmationForRiskyActions: true,

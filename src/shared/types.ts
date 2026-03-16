@@ -52,6 +52,14 @@ export type ToolCapability = (typeof TOOL_CAPABILITIES)[number]
 export type ToolPermissionLevel = "allow" | "ask" | "deny"
 export type TaskStatus = "queued" | "running" | "blocked" | "completed"
 export type MessageStatus = "pending" | "acknowledged" | "dead-lettered"
+export type McpProfileName =
+  | "primary"
+  | "frontend-execution"
+  | "backend-execution"
+  | "research-heavy"
+  | "review-readonly"
+  | "computer-use"
+  | "explore-light"
 
 export interface TaskContract {
   goal: string
@@ -122,6 +130,8 @@ export interface AgentOverride {
   promptAppend?: string
   handoffTargets?: AgentName[]
   permissions?: Partial<Record<ToolCapability, ToolPermissionLevel>>
+  tools?: Record<string, boolean>
+  mcpProfile?: McpProfileName
 }
 
 export interface OpenCodingClawConfig {
@@ -149,7 +159,9 @@ export interface OpenCodingClawConfig {
     browserLabel: [string, string, string]
     defaultAccount: string
     accounts?: Record<string, WhatsAppAccountConfig>
+    pairing: WhatsAppPairingConfig
   }
+  mcp: OpenCodingClawMcpConfig
   computerUse: {
     requireConfirmationForRiskyActions: boolean
   }
@@ -181,6 +193,33 @@ export interface ResolvedWhatsAppAccount {
   printQrInTerminal: boolean
   defaultTarget?: string
   browserLabel: [string, string, string]
+}
+
+export interface WhatsAppPairingConfig {
+  enabled: boolean
+  tokenTtlMinutes: number
+  serverHost: string
+  serverPort?: number
+}
+
+export interface OpenCodingClawMcpConfig {
+  enabled: boolean
+  builtin: {
+    context7: boolean
+    tavily: boolean
+    playwright: boolean
+  }
+  servers?: Record<string, ClawMcpServerConfig>
+}
+
+export interface ClawMcpServerConfig {
+  type: "local" | "remote"
+  command?: string[]
+  environment?: Record<string, string>
+  url?: string
+  headers?: Record<string, string>
+  enabled?: boolean
+  timeout?: number
 }
 
 export interface WhatsAppOriginMetadata {
@@ -224,6 +263,24 @@ export interface WhatsAppInjectedRequest {
   startedAckSent: boolean
   completedAckSent: boolean
   status: "accepted" | "completed" | "failed"
+}
+
+export interface WhatsAppPairingPending {
+  pairingId: string
+  accountId: string
+  code: string
+  token: string
+  createdAt: string
+  expiresAt: string
+}
+
+export interface WhatsAppPairedUser {
+  pairedUserId: string
+  accountId: string
+  sender: string
+  chatId: string
+  pushName?: string
+  pairedAt: string
 }
 
 export interface ComputerUseAction {

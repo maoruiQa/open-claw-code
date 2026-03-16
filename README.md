@@ -8,6 +8,8 @@ Open Coding Claw turns OpenCode into a coordinated engineering team:
 - specialist subagents handle frontend, backend, research, review, computer use, and fast exploration
 - subagents can send typed peer messages to each other without routing through the master
 - LSP and AST toolkits are exposed as first-class capabilities
+- built-in MCP baseline adds docs, research, and browser automation servers
+- MCP tools are assigned by agent role instead of being shared equally across every agent
 - WhatsApp can be attached to a live session so messages from your own account behave like session prompts, with short start/finish replies
 
 This project borrows the practical plugin architecture ideas from `oh-my-openagent`, while staying focused on a smaller, explicit OpenCode plugin surface.
@@ -54,6 +56,7 @@ Design rules:
 - `claw-master` should not code directly
 - subagents may communicate laterally through the internal typed bus
 - review is separated from implementation
+- MCP access is role-scoped: research/review get docs and search, frontend gets docs plus browser automation, computer-use gets browser automation, explore stays light
 - WhatsApp notifications stay short and do not expose internal execution steps
 - risky computer-use flows are expected to go through explicit safety checks
 
@@ -66,6 +69,7 @@ Open Coding Claw includes a Baileys-based WhatsApp Web bridge inspired by the `o
 The current runtime model is session-scoped:
 
 - WhatsApp receive is off by default
+- new users can be paired per WhatsApp account through a QR-based pairing flow
 - one WhatsApp account can be receive-enabled in only one OpenCode session at a time
 - one session can bind multiple WhatsApp accounts
 - multiple WhatsApp accounts can be stored and linked
@@ -83,7 +87,12 @@ Current short replies:
 These plugin tools are relevant for WhatsApp operations:
 
 - `claw_whatsapp_status`
+- `claw_mcp_status`
 - `claw_whatsapp_login`
+- `claw_whatsapp_pairing_start`
+- `claw_whatsapp_pairing_pending`
+- `claw_whatsapp_pairing_approved`
+- `claw_whatsapp_pairing_revoke`
 - `claw_whatsapp_receive_on`
 - `claw_whatsapp_receive_off`
 - `claw_whatsapp_receive_bindings`
@@ -92,9 +101,10 @@ Typical flow:
 
 1. Open a normal OpenCode session.
 2. Run `claw_whatsapp_login` for the desired account and scan the QR code.
-3. Run `claw_whatsapp_receive_on`.
-4. Send yourself a WhatsApp message from the linked account.
-5. Open Coding Claw injects that message into the active session and replies briefly on WhatsApp when work starts and ends.
+3. Run `claw_whatsapp_pairing_start` and let the user scan the QR code.
+4. The user sends the generated `PAIR <code>` message from WhatsApp.
+5. Run `claw_whatsapp_receive_on`.
+6. Open Coding Claw injects later WhatsApp task messages into the active session and replies briefly on WhatsApp when work starts and ends.
 
 ## Included Capabilities
 
@@ -104,8 +114,11 @@ Typical flow:
 - session-aware task tracking
 - OpenCode tool surface for delegation, inbox reading, and session inspection
 - LSP and AST toolkit exposure
+- built-in MCP baseline for Context7, Tavily, and Playwright
+- role-scoped MCP tool allocation with overrideable MCP profiles
 - Baileys-based WhatsApp Web bridge with persisted auth state
 - multi-account WhatsApp login state and runtime receive bindings
+- QR-based per-account WhatsApp pairing for new users
 - session injection for WhatsApp-originated prompts
 - completion acknowledgement based on assistant message completion and `session.idle` fallback
 
@@ -181,10 +194,19 @@ Example:
   },
   "agents": {
     "frontend-agent": {
-      "model": "anthropic/claude-sonnet-4.6"
+      "model": "anthropic/claude-sonnet-4.6",
+      "mcpProfile": "frontend-execution"
     },
     "explore-agent": {
       "model": "openai/gpt-5-mini"
+    }
+  },
+  "mcp": {
+    "enabled": true,
+    "builtin": {
+      "context7": true,
+      "tavily": true,
+      "playwright": true
     }
   }
 }
@@ -200,6 +222,7 @@ Current example values cover:
 - WhatsApp auth/session directory
 - computer-use screenshot directory
 - default WhatsApp target
+- optional `TAVILY_API_KEY` for Tavily-backed research MCP tools
 
 ## Development
 

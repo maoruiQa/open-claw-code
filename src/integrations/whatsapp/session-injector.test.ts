@@ -1,13 +1,14 @@
-import { describe, expect, test, vi } from "vitest"
 import type { PluginInput } from "@opencode-ai/plugin"
+import { describe, expect, test, vi } from "vitest"
 
 import { createDefaultConfig } from "../../shared/default-config.js"
-import { InMemoryWhatsAppWebBridge } from "./web-bridge.js"
 import { WhatsAppNotifier } from "./notifier.js"
+import { WhatsAppPairingService } from "./pairing-service.js"
 import { WhatsAppPolicy } from "./policy.js"
 import { WhatsAppReceiveBindings } from "./receive-bindings.js"
 import { WhatsAppInjectedRequestStore } from "./request-store.js"
 import { WhatsAppSessionInjector } from "./session-injector.js"
+import { InMemoryWhatsAppWebBridge } from "./web-bridge.js"
 
 function createInjectorTestContext() {
   const config = createDefaultConfig()
@@ -16,7 +17,11 @@ function createInjectorTestContext() {
   const bindings = new WhatsAppReceiveBindings()
   const requestStore = new WhatsAppInjectedRequestStore()
   const bridge = new InMemoryWhatsAppWebBridge(config.whatsapp)
-  const notifier = new WhatsAppNotifier(bridge, new WhatsAppPolicy(config.whatsapp))
+  const policy = new WhatsAppPolicy(config.whatsapp)
+  const notifier = new WhatsAppNotifier(bridge, policy)
+  const pairingService = {
+    tryConsumeInboundPairing: vi.fn(async () => undefined),
+  } as unknown as WhatsAppPairingService
 
   let injectedPart: any
   const promptAsync = vi.fn(async (options: any) => {
@@ -40,18 +45,19 @@ function createInjectorTestContext() {
 
   const injector = new WhatsAppSessionInjector(
     client,
-    new WhatsAppPolicy(config.whatsapp),
+    policy,
     notifier,
+    pairingService,
     bindings,
     requestStore,
   )
 
-  return { bindings, bridge, promptAsync, messages, injector }
+  return { bindings, bridge, promptAsync, injector, policy, pairingService }
 }
 
 describe("whatsapp session injector", () => {
   test("injects inbound whatsapp messages into the bound session and sends start and finish replies", async () => {
-    const { bindings, bridge, promptAsync, injector } = createInjectorTestContext()
+    const { bindings, bridge, promptAsync, injector, policy } = createInjectorTestContext()
     bindings.bind("session-a", "default")
 
     const result = await injector.handleInboundMessage({
@@ -70,12 +76,14 @@ describe("whatsapp session injector", () => {
         path: { id: "session-a" },
       }),
     )
-    expect(promptAsync.mock.calls[0]?.[0].body.parts[0].text).toContain("[source:whatsapp account:default chat:self-chat]")
+    expect(promptAsync.mock.calls[0]?.[0].body.parts[0].text).toContain(
+      "[source:whatsapp account:default chat:self-chat]",
+    )
     expect(promptAsync.mock.calls[0]?.[0].body.parts[0].text).toContain("build the feature")
     expect(bridge.sentMessages[0]).toEqual({
       accountId: "default",
       chatId: "self-chat",
-      text: "好的，我开始处理了。",
+      text: policy.formatNotification({ type: "acknowledged", summary: "" }),
     })
 
     await injector.notifyCompletedByUserMessageId("user-1")
@@ -83,8 +91,34 @@ describe("whatsapp session injector", () => {
     expect(bridge.sentMessages[1]).toEqual({
       accountId: "default",
       chatId: "self-chat",
-      text: "已经处理完了，等你回来验收。",
+      text: policy.formatNotification({ type: "completed", summary: "" }),
     })
+  })
+
+  test("consumes pairing messages before normal injection", async () => {
+    const { bindings, bridge, promptAsync, injector, pairingService } = createInjectorTestContext()
+    bindings.bind("session-a", "default")
+    vi.mocked(pairingService.tryConsumeInboundPairing).mockResolvedValue({
+      pairedUserId: "wa_user_1",
+      accountId: "default",
+      sender: "self@c.us",
+      chatId: "self-chat",
+      pairedAt: new Date().toISOString(),
+    } as never)
+
+    const result = await injector.handleInboundMessage({
+      accountId: "default",
+      messageId: "wa-1",
+      sender: "self@c.us",
+      chatId: "self-chat",
+      body: "PAIR ABCD1234",
+      receivedAt: "2026-03-16T10:00:00.000Z",
+      pushName: "Self",
+    })
+
+    expect(result).toEqual({ accepted: false, reason: "paired" })
+    expect(promptAsync).not.toHaveBeenCalled()
+    expect(bridge.sentMessages).toHaveLength(0)
   })
 
   test("ignores inbound messages for accounts that are not receive-enabled", async () => {

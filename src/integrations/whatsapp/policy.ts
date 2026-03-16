@@ -4,10 +4,16 @@ import { resolveWhatsAppAccount } from "./accounts.js"
 import { jidToE164, normalizeWhatsAppTarget } from "./normalize.js"
 
 export class WhatsAppPolicy {
-  constructor(private readonly config: OpenCodingClawConfig["whatsapp"]) {}
+  constructor(
+    private readonly config: OpenCodingClawConfig["whatsapp"],
+    private readonly extraAllowedSenders?: (accountId?: string) => string[],
+  ) {}
 
   assertAllowedSender(sender: string, accountId?: string): void {
-    const allowedSenders = resolveWhatsAppAccount(this.config, accountId).allowedSenders
+    const allowedSenders = [
+      ...resolveWhatsAppAccount(this.config, accountId).allowedSenders,
+      ...(this.extraAllowedSenders?.(accountId) ?? []),
+    ]
     if (allowedSenders.length === 0) {
       return
     }
