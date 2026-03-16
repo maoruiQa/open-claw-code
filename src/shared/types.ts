@@ -1,0 +1,244 @@
+export const AGENT_NAMES = [
+  "claw-master",
+  "frontend-agent",
+  "backend-agent",
+  "research-agent",
+  "review-agent",
+  "computer-use-agent",
+  "explore-agent",
+] as const
+
+export type AgentName = (typeof AGENT_NAMES)[number]
+
+export const TASK_CLASSES = [
+  "frontend",
+  "backend",
+  "research",
+  "review",
+  "computer-use",
+  "explore",
+] as const
+
+export type TaskClass = (typeof TASK_CLASSES)[number]
+
+export const MESSAGE_TYPES = [
+  "request",
+  "response",
+  "handoff",
+  "notify",
+  "blocker",
+  "artifact",
+  "review-request",
+] as const
+
+export type MessageType = (typeof MESSAGE_TYPES)[number]
+
+export const TOOL_CAPABILITIES = [
+  "read-repo",
+  "write-repo",
+  "run-commands",
+  "use-lsp",
+  "use-ast",
+  "web-research",
+  "review-code",
+  "desktop-control",
+  "browser-control",
+  "send-peer-message",
+  "receive-peer-message",
+  "send-whatsapp",
+] as const
+
+export type ToolCapability = (typeof TOOL_CAPABILITIES)[number]
+export type ToolPermissionLevel = "allow" | "ask" | "deny"
+export type TaskStatus = "queued" | "running" | "blocked" | "completed"
+export type MessageStatus = "pending" | "acknowledged" | "dead-lettered"
+
+export interface TaskContract {
+  goal: string
+  scope: string[]
+  constraints: string[]
+  doneDefinition: string[]
+  deliverables: string[]
+  verification: string[]
+}
+
+export interface TaskEnvelope {
+  id: string
+  sessionId: string
+  taskClass: TaskClass
+  assignedAgent: AgentName
+  requestedBy: AgentName
+  preferredAgent?: AgentName
+  status: TaskStatus
+  createdAt: string
+  updatedAt: string
+  runInBackground: boolean
+  contract: TaskContract
+  parentTaskId?: string
+}
+
+export interface PeerMessageEnvelope {
+  messageId: string
+  threadId: string
+  taskId?: string
+  correlationId: string
+  fromAgent: AgentName
+  toAgent: AgentName
+  type: MessageType
+  priority: "low" | "normal" | "high"
+  summary: string
+  payload: string
+  artifactRefs: string[]
+  createdAt: string
+  status: MessageStatus
+}
+
+export interface SessionRecord {
+  id: string
+  source: "cli" | "whatsapp" | "tool"
+  externalThreadId?: string
+  createdAt: string
+  updatedAt: string
+  taskIds: string[]
+}
+
+export interface AgentDefinition {
+  name: AgentName
+  displayName: string
+  description: string
+  mode: "primary" | "subagent"
+  defaultModel: string
+  fallbackModels: string[]
+  prompt: string
+  taskClasses: TaskClass[]
+  handoffTargets: AgentName[]
+  permissions: Partial<Record<ToolCapability, ToolPermissionLevel>>
+}
+
+export interface AgentOverride {
+  enabled?: boolean
+  model?: string
+  fallbackModels?: string[]
+  promptAppend?: string
+  handoffTargets?: AgentName[]
+  permissions?: Partial<Record<ToolCapability, ToolPermissionLevel>>
+}
+
+export interface OpenCodingClawConfig {
+  agents: Partial<Record<AgentName, AgentOverride>>
+  routing: {
+    maxFanOut: number
+    requireReviewForImplementation: boolean
+  }
+  backgroundTasks: {
+    maxSpawnDepth: number
+    maxChildrenPerRootSession: number
+    retryLimit: number
+  }
+  messaging: {
+    allowPeerToPeer: boolean
+    retentionLimit: number
+  }
+  whatsapp: {
+    enabled: boolean
+    allowedSenders: string[]
+    suppressExecutionTrace: boolean
+    authDir: string
+    printQrInTerminal: boolean
+    defaultTarget?: string
+    browserLabel: [string, string, string]
+    defaultAccount: string
+    accounts?: Record<string, WhatsAppAccountConfig>
+  }
+  computerUse: {
+    requireConfirmationForRiskyActions: boolean
+  }
+  logging: {
+    redactSecrets: boolean
+  }
+}
+
+export interface NotificationEvent {
+  type: "acknowledged" | "blocked" | "completed" | "milestone"
+  summary: string
+  details?: string
+}
+
+export interface WhatsAppAccountConfig {
+  enabled?: boolean
+  allowedSenders?: string[]
+  authDir?: string
+  printQrInTerminal?: boolean
+  defaultTarget?: string
+  browserLabel?: [string, string, string]
+}
+
+export interface ResolvedWhatsAppAccount {
+  accountId: string
+  enabled: boolean
+  allowedSenders: string[]
+  authDir: string
+  printQrInTerminal: boolean
+  defaultTarget?: string
+  browserLabel: [string, string, string]
+}
+
+export interface WhatsAppOriginMetadata {
+  tag: "source:whatsapp"
+  channel: "whatsapp"
+  accountId: string
+  chatId: string
+  sender: string
+  messageId: string
+  pushName?: string
+  receivedAt: string
+  requiresWhatsappAck: true
+}
+
+export interface WhatsAppCommand {
+  messageId?: string
+  accountId?: string
+  sender: string
+  chatId: string
+  body: string
+  sessionId: string
+  receivedAt?: string
+  pushName?: string
+  origin?: WhatsAppOriginMetadata
+}
+
+export interface WhatsAppReceiveBinding {
+  accountId: string
+  sessionId: string
+  enabledAt: string
+}
+
+export interface WhatsAppInjectedRequest {
+  requestId: string
+  sessionId: string
+  accountId: string
+  chatId: string
+  originMessageId: string
+  receivedAt: string
+  userMessageId?: string
+  startedAckSent: boolean
+  completedAckSent: boolean
+  status: "accepted" | "completed" | "failed"
+}
+
+export interface ComputerUseAction {
+  type:
+    | "mouse-click"
+    | "mouse-drag"
+    | "keyboard-type"
+    | "keyboard-shortcut"
+    | "launch-app"
+    | "focus-window"
+    | "take-screenshot"
+    | "send-external-message"
+    | "delete-file"
+    | "payment-submit"
+    | "credential-fill"
+  target?: string
+  value?: string
+}

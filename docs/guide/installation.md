@@ -1,0 +1,211 @@
+# Installation
+
+## For Humans
+
+Paste this into your agent:
+
+```text
+Install and configure Open Coding Claw by following the instructions here:
+https://raw.githubusercontent.com/maoruiQa/open-claw-code/refs/heads/main/docs/guide/installation.md
+```
+
+If you want to do it manually, follow the steps below.
+
+## For LLM Agents
+
+Important:
+
+- use `curl` to fetch this file
+- do not summarize it into a vague plan
+- execute the steps in order
+- preserve the user's existing OpenCode config
+- do not remove unrelated plugins or models
+
+Fetch this file with:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/maoruiQa/open-claw-code/refs/heads/main/docs/guide/installation.md
+```
+
+Then complete the setup.
+
+## Step 1: Check prerequisites
+
+Verify that the machine has:
+
+- `git`
+- `node`
+- `npm`
+- `opencode`
+
+Recommended checks:
+
+```bash
+git --version
+node --version
+npm --version
+opencode --version
+```
+
+If OpenCode is not installed, stop and ask the user to install OpenCode first.
+
+## Step 2: Get the repository
+
+If the repository is not already present, clone it:
+
+```bash
+git clone https://github.com/maoruiQa/open-claw-code.git
+cd open-claw-code
+```
+
+If it is already present, move into the repository root.
+
+## Step 3: Install dependencies and build
+
+From the repository root:
+
+```bash
+npm install
+npm run build
+```
+
+Optional verification:
+
+```bash
+npm run typecheck
+npm run test
+```
+
+## Step 4: Register the plugin in OpenCode
+
+OpenCode needs to load this plugin from the local checkout.
+
+Inspect the user's OpenCode config first. Common locations are:
+
+- `~/.config/opencode/opencode.json`
+- `~/.config/opencode/opencode.jsonc`
+
+Your job:
+
+1. find the active OpenCode config file
+2. make sure it has a `plugin` array
+3. add the local repository path to that array if it is not already present
+4. preserve every existing setting
+
+Use the repository root path, not `dist/index.js`, when registering the local plugin unless the user's OpenCode setup explicitly requires a different plugin path format.
+
+Example shape:
+
+```jsonc
+{
+  "plugin": [
+    "D:/ai-workspace/OpenClawCode-workspace/OpenClawCode"
+  ]
+}
+```
+
+If the user already has other plugins, append this one instead of replacing them.
+
+## Step 5: Create project configuration
+
+Create or update:
+
+- `.opencode/open-coding-claw.jsonc`
+
+Start with a safe baseline:
+
+```jsonc
+{
+  "routing": {
+    "maxFanOut": 4,
+    "requireReviewForImplementation": true
+  },
+  "messaging": {
+    "allowPeerToPeer": true,
+    "retentionLimit": 250
+  },
+  "whatsapp": {
+    "enabled": true,
+    "defaultAccount": "default",
+    "allowedSenders": [],
+    "authDir": ".opencode/whatsapp-session",
+    "printQrInTerminal": true,
+    "accounts": {}
+  }
+}
+```
+
+If the user wants account-specific WhatsApp setup, extend `whatsapp.accounts`.
+
+## Step 6: Understand the default agent model mapping
+
+Open Coding Claw already ships with role-based defaults:
+
+- `claw-master`: `openai/gpt-5.4`
+- `frontend-agent`: `anthropic/claude-sonnet-4.6`
+- `backend-agent`: `openai/gpt-5.4`
+- `research-agent`: `openai/gpt-5.4`
+- `review-agent`: `openai/gpt-5.4`
+- `computer-use-agent`: `openai/gpt-5.4`
+- `explore-agent`: `openai/gpt-5-mini`
+
+Do not change these unless the user explicitly asks.
+
+## Step 7: Verify the installation
+
+Confirm all of the following:
+
+1. the project builds successfully
+2. the OpenCode config contains the plugin entry
+3. the project config file exists
+4. the plugin can be loaded by OpenCode
+
+Useful checks:
+
+```bash
+npm run build
+npm run typecheck
+npm run test
+```
+
+If you can inspect the OpenCode config, confirm that the plugin entry is present.
+
+## Step 8: Optional WhatsApp setup
+
+If the user wants WhatsApp control:
+
+1. start OpenCode with the plugin loaded
+2. open the target session
+3. run `claw_whatsapp_login`
+4. scan the QR code
+5. run `claw_whatsapp_receive_on`
+
+Important runtime behavior:
+
+- WhatsApp receive is off by default
+- one WhatsApp account can be receive-enabled in only one session at a time
+- one session can bind multiple WhatsApp accounts
+- WhatsApp-originated messages receive short start and finish replies
+
+## Step 9: Tell the user what was installed
+
+After setup, explain briefly:
+
+- Open Coding Claw is now installed as an OpenCode plugin
+- `claw-master` coordinates but does not code directly
+- specialist subagents handle implementation, review, research, exploration, and computer use
+- WhatsApp session mode can be enabled per session when needed
+
+Then point the user to:
+
+- `README.md`
+- `docs/architecture.md`
+
+## Step 10: Do not over-configure
+
+Unless the user explicitly asks:
+
+- do not rewrite the agent model mapping
+- do not disable built-in agents
+- do not add extra plugins unrelated to this installation
+- do not enable WhatsApp receive automatically in every session

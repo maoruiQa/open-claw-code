@@ -1,0 +1,7 @@
+export { backendAgent } from "./backend-agent/agent.js"
+export { clawMasterAgent } from "./claw-master/agent.js"
+export { computerUseAgent } from "./computer-use-agent/agent.js"
+export { exploreAgent } from "./explore-agent/agent.js"
+export { frontendAgent } from "./frontend-agent/agent.js"
+export { researchAgent } from "./research-agent/agent.js"
+export { reviewAgent } from "./review-agent/agent.js"
