@@ -10,6 +10,8 @@ Open Coding Claw turns OpenCode into a coordinated engineering team:
 - LSP and AST toolkits are exposed as first-class capabilities
 - built-in MCP baseline adds docs, research, and browser automation servers
 - MCP tools are assigned by agent role instead of being shared equally across every agent
+- computer use now includes cross-platform desktop tools for real mouse, keyboard, screenshots, window focus, app launch, and optional OCR
+- computer use also includes an optional semantic accessibility layer for UI trees and element-level actions
 - WhatsApp can be attached to a live session so messages from your own account behave like session prompts, with short start/finish replies
 
 This project borrows the practical plugin architecture ideas from `oh-my-openagent`, while staying focused on a smaller, explicit OpenCode plugin surface.
@@ -57,6 +59,7 @@ Design rules:
 - subagents may communicate laterally through the internal typed bus
 - review is separated from implementation
 - MCP access is role-scoped: research/review get docs and search, frontend gets docs plus browser automation, computer-use gets browser automation, explore stays light
+- whole-computer control is exposed through dedicated `claw_desktop_*` tools and is distinct from browser-only Playwright automation
 - WhatsApp notifications stay short and do not expose internal execution steps
 - risky computer-use flows are expected to go through explicit safety checks
 
@@ -97,6 +100,25 @@ These plugin tools are relevant for WhatsApp operations:
 - `claw_whatsapp_receive_off`
 - `claw_whatsapp_receive_bindings`
 
+Desktop-control tools for `computer-use-agent`:
+
+- `claw_desktop_status`
+- `claw_desktop_snapshot`
+- `claw_desktop_mouse_move`
+- `claw_desktop_click`
+- `claw_desktop_drag`
+- `claw_desktop_scroll`
+- `claw_desktop_type`
+- `claw_desktop_press_keys`
+- `claw_desktop_launch_app`
+- `claw_desktop_open`
+- `claw_desktop_windows`
+- `claw_desktop_focus_window`
+- `claw_desktop_ui_tree`
+- `claw_desktop_find_element`
+- `claw_desktop_click_element`
+- `claw_desktop_type_into_element`
+
 Typical flow:
 
 1. Open a normal OpenCode session.
@@ -116,6 +138,9 @@ Typical flow:
 - LSP and AST toolkit exposure
 - built-in MCP baseline for Context7, Tavily, and Playwright
 - role-scoped MCP tool allocation with overrideable MCP profiles
+- Python-backed desktop control runtime for Windows, macOS, and Linux
+- optional semantic desktop providers:
+  Windows via UI Automation, Linux via AT-SPI, macOS via System Events GUI scripting
 - Baileys-based WhatsApp Web bridge with persisted auth state
 - multi-account WhatsApp login state and runtime receive bindings
 - QR-based per-account WhatsApp pairing for new users
@@ -150,6 +175,7 @@ curl -fsSL https://raw.githubusercontent.com/maoruiQa/open-claw-code/refs/heads/
 - OpenCode
 - Node.js with `npm`
 - Git
+- Python 3 for cross-platform desktop control
 - a WhatsApp account if you want session-linked operator control
 
 This repository ships as an OpenCode plugin package with:
@@ -223,6 +249,24 @@ Current example values cover:
 - computer-use screenshot directory
 - default WhatsApp target
 - optional `TAVILY_API_KEY` for Tavily-backed research MCP tools
+
+For full desktop control, install the Python packages used by the local driver:
+
+```bash
+pip install pyautogui pillow pywinctl pytesseract
+```
+
+Platform notes:
+
+- macOS: grant Accessibility and Screen Recording permissions to the terminal or OpenCode host app
+- Linux: run inside a graphical desktop session; `xdg-open` is used for opening paths/URLs
+- OCR is optional and also needs the native Tesseract binary installed on the machine
+
+Optional semantic desktop packages:
+
+- Windows: `pip install pywinauto`
+- Linux: install PyGObject/AT-SPI bindings for your distro so `gi.repository.Atspi` is available
+- macOS: no extra Python package is required for the current System Events provider, but GUI scripting must be allowed
 
 ## Development
 

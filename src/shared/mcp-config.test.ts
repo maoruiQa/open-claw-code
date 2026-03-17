@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest"
 
 import { backendAgent } from "../agents/backend-agent/agent.js"
 import { clawMasterAgent } from "../agents/claw-master/agent.js"
+import { computerUseAgent } from "../agents/computer-use-agent/agent.js"
 import { exploreAgent } from "../agents/explore-agent/agent.js"
 import { frontendAgent } from "../agents/frontend-agent/agent.js"
 import { researchAgent } from "../agents/research-agent/agent.js"
@@ -43,6 +44,7 @@ describe("mcp config", () => {
 
     const frontendTools = buildAgentToolConfig(frontendAgent, config, config.agents["frontend-agent"]) ?? {}
     const researchTools = buildAgentToolConfig(researchAgent, config, config.agents["research-agent"]) ?? {}
+    const computerUseTools = buildAgentToolConfig(computerUseAgent, config, config.agents["computer-use-agent"]) ?? {}
     const exploreTools = buildAgentToolConfig(exploreAgent, config, config.agents["explore-agent"]) ?? {}
 
     expect(frontendTools.browser_navigate).toBe(true)
@@ -52,6 +54,12 @@ describe("mcp config", () => {
     expect(researchTools.context7_resolve_library_id).toBe(true)
     expect(researchTools.tavily_tavily_search).toBe(true)
     expect(researchTools.browser_navigate).toBeUndefined()
+
+    expect(computerUseTools.browser_navigate).toBe(true)
+    expect(computerUseTools.claw_desktop_status).toBe(true)
+    expect(computerUseTools.claw_desktop_click).toBe(true)
+    expect(computerUseTools.claw_desktop_ui_tree).toBe(true)
+    expect(computerUseTools.claw_desktop_click_element).toBe(true)
 
     expect(exploreTools.context7_resolve_library_id).toBeUndefined()
     expect(exploreTools.browser_navigate).toBeUndefined()

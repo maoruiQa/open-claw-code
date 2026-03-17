@@ -73,6 +73,7 @@ const OpenCodingClawPlugin: Plugin = async (ctx) => {
 
   return {
     tool: createTools({
+      projectDir: ctx.directory,
       clawConfig,
       agentRegistry: registry,
       coordinator,

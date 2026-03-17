@@ -10,7 +10,7 @@ const RISKY_ACTIONS = new Set<ComputerUseAction["type"]>([
 
 export function evaluateComputerUseAction(
   action: ComputerUseAction,
-  config: OpenCodingClawConfig["computerUse"],
+  config: Pick<OpenCodingClawConfig["computerUse"], "requireConfirmationForRiskyActions">,
 ): ComputerUseDecision {
   const risky = RISKY_ACTIONS.has(action.type)
   if (!risky) {

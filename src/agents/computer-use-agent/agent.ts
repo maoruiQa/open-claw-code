@@ -4,7 +4,7 @@ import { COMPUTER_USE_AGENT_PROMPT } from "./prompt.js"
 export const computerUseAgent = createAgentDefinition({
   name: "computer-use-agent",
   displayName: "Computer Use Agent",
-  description: "Desktop-control specialist for browser and full-computer workflows.",
+  description: "Desktop-control specialist for browser and full-computer workflows across Windows, macOS, and Linux.",
   mode: "subagent",
   defaultModel: "openai/gpt-5.4",
   fallbackModels: ["anthropic/claude-sonnet-4.6"],

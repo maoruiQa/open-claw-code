@@ -77,6 +77,24 @@ const PLAYWRIGHT_TOOL_IDS = [
   ...PLAYWRIGHT_BASE_TOOLS,
 ]
 const TAVILY_TOOL_IDS = expandMcpToolAliases("tavily", TAVILY_BASE_TOOLS)
+const DESKTOP_TOOL_IDS = [
+  "claw_desktop_status",
+  "claw_desktop_snapshot",
+  "claw_desktop_mouse_move",
+  "claw_desktop_click",
+  "claw_desktop_drag",
+  "claw_desktop_scroll",
+  "claw_desktop_type",
+  "claw_desktop_press_keys",
+  "claw_desktop_launch_app",
+  "claw_desktop_open",
+  "claw_desktop_windows",
+  "claw_desktop_ui_tree",
+  "claw_desktop_find_element",
+  "claw_desktop_click_element",
+  "claw_desktop_type_into_element",
+  "claw_desktop_focus_window",
+] as const
 
 const MCP_PROFILE_TOOL_IDS: Record<
   McpProfileName,
@@ -227,6 +245,12 @@ export function buildAgentToolConfig(
 
   if (definition.permissions["use-ast"] === "allow") {
     for (const toolId of AST_TOOLKIT) {
+      tools[toolId] = true
+    }
+  }
+
+  if (definition.permissions["desktop-control"] === "allow") {
+    for (const toolId of DESKTOP_TOOL_IDS) {
       tools[toolId] = true
     }
   }

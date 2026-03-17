@@ -164,6 +164,9 @@ export interface OpenCodingClawConfig {
   mcp: OpenCodingClawMcpConfig
   computerUse: {
     requireConfirmationForRiskyActions: boolean
+    pythonCommand?: string[]
+    screenshotDir: string
+    defaultSnapshotOcr: boolean
   }
   logging: {
     redactSecrets: boolean
@@ -285,13 +288,19 @@ export interface WhatsAppPairedUser {
 
 export interface ComputerUseAction {
   type:
+    | "mouse-move"
     | "mouse-click"
     | "mouse-drag"
+    | "mouse-scroll"
     | "keyboard-type"
+    | "keyboard-press"
     | "keyboard-shortcut"
     | "launch-app"
+    | "open-path"
+    | "list-windows"
     | "focus-window"
     | "take-screenshot"
+    | "ocr-screenshot"
     | "send-external-message"
     | "delete-file"
     | "payment-submit"

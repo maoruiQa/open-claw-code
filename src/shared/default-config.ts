@@ -52,6 +52,9 @@ export function createDefaultConfig(): OpenCodingClawConfig {
     },
     computerUse: {
       requireConfirmationForRiskyActions: true,
+      pythonCommand: undefined,
+      screenshotDir: ".opencode/computer-use/screenshots",
+      defaultSnapshotOcr: false,
     },
     logging: {
       redactSecrets: true,

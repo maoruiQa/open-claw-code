@@ -37,6 +37,7 @@ Verify that the machine has:
 - `node`
 - `npm`
 - `opencode`
+- `python3` or `python`
 
 Recommended checks:
 
@@ -45,6 +46,7 @@ git --version
 node --version
 npm --version
 opencode --version
+python3 --version
 ```
 
 If OpenCode is not installed, stop and ask the user to install OpenCode first.
@@ -77,6 +79,20 @@ npm run test
 ```
 
 If you want Tavily-backed research MCP tools, export `TAVILY_API_KEY` before launching OpenCode.
+
+If you want full desktop control from `computer-use-agent`, install the Python desktop packages:
+
+```bash
+pip install pyautogui pillow pywinctl pytesseract
+```
+
+`pytesseract` is optional, but OCR will stay unavailable until both the Python package and the native Tesseract binary are installed.
+
+If you also want semantic desktop UI tree support:
+
+- Windows: `pip install pywinauto`
+- Linux: install PyGObject and AT-SPI bindings for your distro so `gi.repository.Atspi` is available to Python
+- macOS: no extra Python package is required for the current System Events provider
 
 ## Step 4: Register the plugin in OpenCode
 
@@ -172,6 +188,12 @@ Default MCP profile mapping:
 - `computer-use-agent`: `computer-use`
 - `explore-agent`: `explore-light`
 
+Desktop-control default:
+
+- `computer-use-agent` also receives the dedicated `claw_desktop_*` tools for real mouse, keyboard, screenshots, app launch, and window focus
+- `computer-use-agent` also receives semantic desktop tools for UI trees and element-level click/type when a platform accessibility provider is available
+- `Playwright` remains browser-only and is not treated as whole-computer control
+
 ## Step 7: Verify the installation
 
 Confirm all of the following:
@@ -191,6 +213,8 @@ npm run test
 
 If you can inspect the OpenCode config, confirm that the plugin entry is present.
 If the session is running, `claw_mcp_status` shows the effective MCP servers and agent MCP profiles.
+If you want to verify desktop automation readiness, run `claw_desktop_status`.
+If you want to verify semantic desktop automation readiness, run `claw_desktop_status` and check `semanticProvider`, then try `claw_desktop_ui_tree`.
 
 ## Step 8: Optional WhatsApp setup
 
@@ -235,3 +259,4 @@ Unless the user explicitly asks:
 - do not disable built-in agents
 - do not add extra plugins unrelated to this installation
 - do not enable WhatsApp receive automatically in every session
+- do not assume macOS Accessibility permissions or Linux GUI dependencies are already satisfied

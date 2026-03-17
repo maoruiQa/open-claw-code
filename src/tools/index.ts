@@ -1,6 +1,7 @@
 import { tool, type ToolDefinition } from "@opencode-ai/plugin/tool"
 
 import { AST_TOOLKIT } from "./ast/index.js"
+import { createComputerUseTools, DesktopController } from "./computer-use/index.js"
 import { LSP_TOOLKIT } from "./lsp/index.js"
 import type { AgentDefinition, OpenCodingClawConfig } from "../shared/types.js"
 import {
@@ -17,6 +18,7 @@ import { SessionStore } from "../orchestrator/session-store.js"
 import type { AgentName, TaskClass } from "../shared/types.js"
 
 export function createTools(args: {
+  projectDir: string
   clawConfig: OpenCodingClawConfig
   agentRegistry: Map<AgentName, AgentDefinition>
   coordinator: ClawCoordinator
@@ -56,6 +58,11 @@ export function createTools(args: {
       })
       return JSON.stringify(task, null, 2)
     },
+  })
+
+  const desktopTools = createComputerUseTools({
+    controller: new DesktopController(args.projectDir, args.clawConfig.computerUse),
+    config: args.clawConfig.computerUse,
   })
 
   const claw_send_peer_message = tool({
@@ -263,6 +270,7 @@ export function createTools(args: {
   })
 
   return {
+    ...desktopTools,
     claw_delegate_task,
     claw_send_peer_message,
     claw_read_peer_inbox,
