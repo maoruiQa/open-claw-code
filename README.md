@@ -91,6 +91,7 @@ These plugin tools are relevant for WhatsApp operations:
 
 - `claw_whatsapp_status`
 - `claw_mcp_status`
+- `claw_whatsapp_account_add`
 - `claw_whatsapp_login`
 - `claw_whatsapp_pairing_start`
 - `claw_whatsapp_pairing_pending`
@@ -99,6 +100,15 @@ These plugin tools are relevant for WhatsApp operations:
 - `claw_whatsapp_receive_on`
 - `claw_whatsapp_receive_off`
 - `claw_whatsapp_receive_bindings`
+
+Built-in session commands:
+
+- `/claw-whatsapp-accounts`
+- `/claw-whatsapp-add-account <account-id>`
+- `/claw-whatsapp-login <account-id>`
+- `/claw-whatsapp-pair-user <account-id>`
+- `/claw-whatsapp-bind-account <account-id>`
+- `/claw-whatsapp-unbind-account [account-id]`
 
 Desktop-control tools for `computer-use-agent`:
 
@@ -122,11 +132,12 @@ Desktop-control tools for `computer-use-agent`:
 Typical flow:
 
 1. Open a normal OpenCode session.
-2. Run `claw_whatsapp_login` for the desired account and scan the QR code.
-3. Run `claw_whatsapp_pairing_start` and let the user scan the QR code.
-4. The user sends the generated `PAIR <code>` message from WhatsApp.
-5. Run `claw_whatsapp_receive_on`.
-6. Open Coding Claw injects later WhatsApp task messages into the active session and replies briefly on WhatsApp when work starts and ends.
+2. Run `/claw-whatsapp-add-account <account-id>` to persist an account id for later reuse.
+3. Run `/claw-whatsapp-login <account-id>` and scan the QR code.
+4. Run `/claw-whatsapp-pair-user <account-id>` and let the user scan the pairing QR code.
+5. The user sends the generated `PAIR <code>` message from WhatsApp.
+6. Run `/claw-whatsapp-bind-account <account-id>`.
+7. Open Coding Claw injects later WhatsApp task messages into the active session and replies briefly on WhatsApp when work starts and ends.
 
 ## Included Capabilities
 
@@ -319,4 +330,4 @@ Future work can extend this into a more productized experience, but the current 
 
 ## License
 
-License not added yet.
+GPL-3.0-only

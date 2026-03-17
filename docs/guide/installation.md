@@ -162,6 +162,7 @@ Start with a safe baseline:
 ```
 
 If the user wants account-specific WhatsApp setup, extend `whatsapp.accounts`.
+After installation, accounts can also be added from inside a session with `/claw-whatsapp-add-account <account-id>`.
 If the user wants to change agent MCP scope, set `agents.<agent>.mcpProfile`.
 
 ## Step 6: Understand the default agent model mapping
@@ -222,12 +223,13 @@ If the user wants WhatsApp control:
 
 1. start OpenCode with the plugin loaded
 2. open the target session
-3. run `claw_whatsapp_login`
-4. scan the QR code
-5. run `claw_whatsapp_pairing_start`
-6. let the user scan the generated pairing QR code
-7. let the user send the generated `PAIR <code>` message from WhatsApp
-8. run `claw_whatsapp_receive_on`
+3. run `/claw-whatsapp-add-account <account-id>` if the account has not been persisted yet
+4. run `/claw-whatsapp-login <account-id>`
+5. scan the QR code
+6. run `/claw-whatsapp-pair-user <account-id>`
+7. let the user scan the generated pairing QR code
+8. let the user send the generated `PAIR <code>` message from WhatsApp
+9. run `/claw-whatsapp-bind-account <account-id>`
 
 Important runtime behavior:
 

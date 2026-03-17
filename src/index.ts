@@ -17,6 +17,7 @@ import {
   createWhatsAppWebBridge,
   extractWhatsAppOriginMetadata,
 } from "./integrations/whatsapp/index.js"
+import { createOpenCodingClawCommands } from "./commands/index.js"
 import { loadOpenCodingClawConfig } from "./shared/config.js"
 import { buildOpenCodeMcpConfig } from "./shared/mcp-config.js"
 import { toOpenCodeAgentConfig } from "./shared/plugin-config.js"
@@ -114,6 +115,7 @@ const OpenCodingClawPlugin: Plugin = async (ctx) => {
     },
     config: async (config: Record<string, unknown>) => {
       const existingAgents = (config.agent as Record<string, unknown> | undefined) ?? {}
+      const existingCommands = (config.command as Record<string, unknown> | undefined) ?? {}
       const nextAgents: Record<string, unknown> = { ...existingAgents }
 
       for (const definition of registry.values()) {
@@ -128,6 +130,10 @@ const OpenCodingClawPlugin: Plugin = async (ctx) => {
       }
 
       config.agent = nextAgents
+      config.command = {
+        ...existingCommands,
+        ...createOpenCodingClawCommands(),
+      }
       config.default_agent = "claw-master"
     },
   }

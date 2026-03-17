@@ -10,6 +10,7 @@ import {
   resolveMcpProfileToolIds,
 } from "../shared/mcp-config.js"
 import type { WhatsAppWebBridge } from "../integrations/whatsapp/index.js"
+import { WhatsAppAccountManager } from "../integrations/whatsapp/account-manager.js"
 import { WhatsAppPairingService } from "../integrations/whatsapp/pairing-service.js"
 import { WhatsAppReceiveBindings } from "../integrations/whatsapp/receive-bindings.js"
 import { ClawCoordinator } from "../orchestrator/coordinator.js"
@@ -27,7 +28,9 @@ export function createTools(args: {
   whatsappBridge: WhatsAppWebBridge
   whatsappBindings: WhatsAppReceiveBindings
   whatsappPairing: WhatsAppPairingService
-}): Record<string, ToolDefinition> {
+  }): Record<string, ToolDefinition> {
+  const whatsappAccountManager = new WhatsAppAccountManager(args.projectDir, args.clawConfig)
+
   const claw_delegate_task = tool({
     description: "Create a typed delegated task for an Open Coding Claw subagent.",
     args: {
@@ -189,6 +192,34 @@ export function createTools(args: {
     },
   })
 
+  const claw_whatsapp_account_add = tool({
+    description: "Persist a WhatsApp account in project config so it can be listed and reused across sessions.",
+    args: {
+      account_id: tool.schema.string().describe("WhatsApp account id to create or update."),
+      enabled: tool.schema.boolean().optional().describe("Whether this account is enabled."),
+      allowed_senders: tool.schema.array(tool.schema.string()).optional().describe("Optional allowed sender list."),
+      auth_dir: tool.schema.string().optional().describe("Optional auth directory override."),
+      default_target: tool.schema.string().optional().describe("Optional default WhatsApp target."),
+      print_qr_in_terminal: tool.schema.boolean().optional().describe("Whether to print login QR in terminal."),
+      set_as_default: tool.schema.boolean().optional().describe("Set this account as the default account."),
+    },
+    execute: async (input) => {
+      return JSON.stringify(
+        whatsappAccountManager.upsertAccount({
+          accountId: input.account_id,
+          enabled: input.enabled,
+          allowedSenders: input.allowed_senders,
+          authDir: input.auth_dir,
+          defaultTarget: input.default_target,
+          printQrInTerminal: input.print_qr_in_terminal,
+          setAsDefault: input.set_as_default,
+        }),
+        null,
+        2,
+      )
+    },
+  })
+
   const claw_whatsapp_receive_on = tool({
     description: "Enable WhatsApp receive for the current session using one configured account.",
     args: {
@@ -279,6 +310,7 @@ export function createTools(args: {
     claw_mcp_status,
     claw_preview_whatsapp_notification,
     claw_whatsapp_status,
+    claw_whatsapp_account_add,
     claw_whatsapp_login,
     claw_whatsapp_receive_on,
     claw_whatsapp_receive_off,
