@@ -40,7 +40,7 @@ The result is a cleaner control plane for long-running coding work.
 | `research-agent` | Web-backed investigation and evidence gathering | `openai/gpt-5.4` |
 | `review-agent` | Code review, regression detection, verification gaps | `openai/gpt-5.4` |
 | `computer-use-agent` | Real desktop-style interaction workflows | `openai/gpt-5.4` |
-| `explore-agent` | Cheap and fast repo exploration | `openai/gpt-5-mini` |
+| `explore-agent` | Cheap and fast repo exploration | `openai/gpt-5.4-mini` |
 
 ## Core Architecture
 
@@ -235,7 +235,7 @@ Example:
       "mcpProfile": "frontend-execution"
     },
     "explore-agent": {
-      "model": "openai/gpt-5-mini"
+      "model": "openai/gpt-5.4-mini"
     }
   },
   "mcp": {

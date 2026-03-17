@@ -9,7 +9,7 @@ export function createDefaultConfig(): OpenCodingClawConfig {
       "research-agent": { model: "openai/gpt-5.4" },
       "review-agent": { model: "openai/gpt-5.4" },
       "computer-use-agent": { model: "openai/gpt-5.4" },
-      "explore-agent": { model: "openai/gpt-5-mini" },
+      "explore-agent": { model: "openai/gpt-5.4-mini" },
     },
     routing: {
       maxFanOut: 4,

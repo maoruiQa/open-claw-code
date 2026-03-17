@@ -6,7 +6,7 @@ export const exploreAgent = createAgentDefinition({
   displayName: "Explore Agent",
   description: "Read-only discovery specialist for grep, LSP, and AST-based exploration.",
   mode: "subagent",
-  defaultModel: "openai/gpt-5-mini",
+  defaultModel: "openai/gpt-5.4-mini",
   fallbackModels: ["openai/gpt-5.4"],
   prompt: EXPLORE_AGENT_PROMPT,
   taskClasses: ["explore"],

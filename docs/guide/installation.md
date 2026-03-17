@@ -175,7 +175,7 @@ Open Coding Claw already ships with role-based defaults:
 - `research-agent`: `openai/gpt-5.4`
 - `review-agent`: `openai/gpt-5.4`
 - `computer-use-agent`: `openai/gpt-5.4`
-- `explore-agent`: `openai/gpt-5-mini`
+- `explore-agent`: `openai/gpt-5.4-mini`
 
 Do not change these unless the user explicitly asks.
 
