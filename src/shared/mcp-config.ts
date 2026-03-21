@@ -16,67 +16,16 @@ type OpenCodeMcpServerConfig = {
   environment?: Record<string, string>
   url?: string
   headers?: Record<string, string>
-}
-
-const CONTEXT7_BASE_TOOLS = [
-  "resolve-library-id",
-  "get-library-docs",
-  "query-docs",
-] as const
-
-const PLAYWRIGHT_BASE_TOOLS = [
-  "browser_click",
-  "browser_close",
-  "browser_console_messages",
-  "browser_drag",
-  "browser_evaluate",
-  "browser_file_upload",
-  "browser_fill_form",
-  "browser_handle_dialog",
-  "browser_hover",
-  "browser_install",
-  "browser_navigate",
-  "browser_navigate_back",
-  "browser_network_requests",
-  "browser_press_key",
-  "browser_resize",
-  "browser_run_code",
-  "browser_select_option",
-  "browser_snapshot",
-  "browser_tabs",
-  "browser_take_screenshot",
-  "browser_type",
-  "browser_wait_for",
-] as const
-
-const TAVILY_BASE_TOOLS = [
-  "tavily-search",
-  "tavily-extract",
-  "tavily-map",
-  "tavily-crawl",
-  "tavily-research",
-] as const
-
-function expandMcpToolAliases(serverName: string, toolNames: readonly string[]): string[] {
-  const resolved = new Set<string>()
-
-  for (const toolName of toolNames) {
-    const normalized = toolName.replace(/-/g, "_")
-    resolved.add(toolName)
-    resolved.add(normalized)
-    resolved.add(`${serverName}_${toolName}`)
-    resolved.add(`${serverName}_${normalized}`)
+  oauth?: false | {
+    clientId?: string
+    clientSecret?: string
+    scope?: string
   }
-
-  return [...resolved]
 }
 
-const CONTEXT7_TOOL_IDS = expandMcpToolAliases("context7", CONTEXT7_BASE_TOOLS)
-const PLAYWRIGHT_TOOL_IDS = [
-  ...expandMcpToolAliases("playwright", PLAYWRIGHT_BASE_TOOLS),
-  ...PLAYWRIGHT_BASE_TOOLS,
-]
-const TAVILY_TOOL_IDS = expandMcpToolAliases("tavily", TAVILY_BASE_TOOLS)
+const CONTEXT7_TOOL_PATTERNS = ["context7_*"] as const
+const PLAYWRIGHT_TOOL_PATTERNS = ["playwright_*"] as const
+const TAVILY_TOOL_PATTERNS = ["tavily_*"] as const
 const DESKTOP_TOOL_IDS = [
   "claw_desktop_status",
   "claw_desktop_snapshot",
@@ -102,22 +51,22 @@ const MCP_PROFILE_TOOL_IDS: Record<
 > = {
   primary: () => [],
   "frontend-execution": (config) => [
-    ...(config.builtin.context7 ? CONTEXT7_TOOL_IDS : []),
-    ...(config.builtin.playwright ? PLAYWRIGHT_TOOL_IDS : []),
+    ...(config.builtin.context7 ? CONTEXT7_TOOL_PATTERNS : []),
+    ...(config.builtin.playwright ? PLAYWRIGHT_TOOL_PATTERNS : []),
   ],
   "backend-execution": (config) => [
-    ...(config.builtin.context7 ? CONTEXT7_TOOL_IDS : []),
+    ...(config.builtin.context7 ? CONTEXT7_TOOL_PATTERNS : []),
   ],
   "research-heavy": (config) => [
-    ...(config.builtin.context7 ? CONTEXT7_TOOL_IDS : []),
-    ...(config.builtin.tavily ? TAVILY_TOOL_IDS : []),
+    ...(config.builtin.context7 ? CONTEXT7_TOOL_PATTERNS : []),
+    ...(config.builtin.tavily ? TAVILY_TOOL_PATTERNS : []),
   ],
   "review-readonly": (config) => [
-    ...(config.builtin.context7 ? CONTEXT7_TOOL_IDS : []),
-    ...(config.builtin.tavily ? TAVILY_TOOL_IDS : []),
+    ...(config.builtin.context7 ? CONTEXT7_TOOL_PATTERNS : []),
+    ...(config.builtin.tavily ? TAVILY_TOOL_PATTERNS : []),
   ],
   "computer-use": (config) => [
-    ...(config.builtin.playwright ? PLAYWRIGHT_TOOL_IDS : []),
+    ...(config.builtin.playwright ? PLAYWRIGHT_TOOL_PATTERNS : []),
   ],
   "explore-light": () => [],
 }
@@ -137,6 +86,7 @@ function toOpenCodeMcpServerConfig(server: ClawMcpServerConfig): OpenCodeMcpServ
     type: "remote",
     url: server.url ?? "",
     headers: server.headers,
+    oauth: server.oauth,
     enabled: server.enabled,
     timeout: server.timeout,
   }
@@ -147,8 +97,11 @@ function createBuiltinMcpServers(config: OpenCodingClawConfig["mcp"]): Record<st
 
   if (config.builtin.context7) {
     servers.context7 = {
-      type: "local",
-      command: ["npx", "-y", "@upstash/context7-mcp@latest"],
+      type: "remote",
+      url: "https://mcp.context7.com/mcp",
+      headers: process.env.CONTEXT7_API_KEY
+        ? { CONTEXT7_API_KEY: process.env.CONTEXT7_API_KEY }
+        : undefined,
       enabled: true,
       timeout: 15000,
     }
@@ -165,12 +118,13 @@ function createBuiltinMcpServers(config: OpenCodingClawConfig["mcp"]): Record<st
 
   if (config.builtin.tavily) {
     servers.tavily = {
-      type: "local",
-      command: ["npx", "-y", "@tavily/mcp-server"],
-      environment: process.env.TAVILY_API_KEY
-        ? { TAVILY_API_KEY: process.env.TAVILY_API_KEY }
+      type: "remote",
+      url: "https://mcp.tavily.com/mcp/",
+      headers: process.env.TAVILY_API_KEY
+        ? { Authorization: `Bearer ${process.env.TAVILY_API_KEY}` }
         : undefined,
-      enabled: Boolean(process.env.TAVILY_API_KEY),
+      oauth: process.env.TAVILY_API_KEY ? false : undefined,
+      enabled: true,
       timeout: 15000,
     }
   }

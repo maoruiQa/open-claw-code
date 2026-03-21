@@ -259,7 +259,7 @@ Current example values cover:
 - WhatsApp auth/session directory
 - computer-use screenshot directory
 - default WhatsApp target
-- optional `TAVILY_API_KEY` for Tavily-backed research MCP tools
+- optional `TAVILY_API_KEY` and `CONTEXT7_API_KEY` if you want header-based API-key auth instead of the default remote MCP auth flow
 
 For full desktop control, install the Python packages used by the local driver:
 

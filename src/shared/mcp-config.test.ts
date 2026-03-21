@@ -17,16 +17,16 @@ describe("mcp config", () => {
     expect(mcp).toEqual(
       expect.objectContaining({
         context7: expect.objectContaining({
-          type: "local",
-          command: ["npx", "-y", "@upstash/context7-mcp@latest"],
+          type: "remote",
+          url: "https://mcp.context7.com/mcp",
         }),
         playwright: expect.objectContaining({
           type: "local",
           command: ["npx", "-y", "@playwright/mcp@latest"],
         }),
         tavily: expect.objectContaining({
-          type: "local",
-          command: ["npx", "-y", "@tavily/mcp-server"],
+          type: "remote",
+          url: "https://mcp.tavily.com/mcp/",
         }),
       }),
     )
@@ -47,22 +47,22 @@ describe("mcp config", () => {
     const computerUseTools = buildAgentToolConfig(computerUseAgent, config, config.agents["computer-use-agent"]) ?? {}
     const exploreTools = buildAgentToolConfig(exploreAgent, config, config.agents["explore-agent"]) ?? {}
 
-    expect(frontendTools.browser_navigate).toBe(true)
-    expect(frontendTools.context7_resolve_library_id).toBe(true)
-    expect(frontendTools.tavily_tavily_search).toBeUndefined()
+    expect(frontendTools["playwright_*"]).toBe(true)
+    expect(frontendTools["context7_*"]).toBe(true)
+    expect(frontendTools["tavily_*"]).toBeUndefined()
 
-    expect(researchTools.context7_resolve_library_id).toBe(true)
-    expect(researchTools.tavily_tavily_search).toBe(true)
-    expect(researchTools.browser_navigate).toBeUndefined()
+    expect(researchTools["context7_*"]).toBe(true)
+    expect(researchTools["tavily_*"]).toBe(true)
+    expect(researchTools["playwright_*"]).toBeUndefined()
 
-    expect(computerUseTools.browser_navigate).toBe(true)
+    expect(computerUseTools["playwright_*"]).toBe(true)
     expect(computerUseTools.claw_desktop_status).toBe(true)
     expect(computerUseTools.claw_desktop_click).toBe(true)
     expect(computerUseTools.claw_desktop_ui_tree).toBe(true)
     expect(computerUseTools.claw_desktop_click_element).toBe(true)
 
-    expect(exploreTools.context7_resolve_library_id).toBeUndefined()
-    expect(exploreTools.browser_navigate).toBeUndefined()
+    expect(exploreTools["context7_*"]).toBeUndefined()
+    expect(exploreTools["playwright_*"]).toBeUndefined()
   })
 
   test("omits builtin MCP tool ids when the builtin server is disabled", () => {
@@ -71,6 +71,6 @@ describe("mcp config", () => {
 
     const researchTools = buildAgentToolConfig(researchAgent, config, config.agents["research-agent"]) ?? {}
 
-    expect(researchTools.tavily_tavily_search).toBeUndefined()
+    expect(researchTools["tavily_*"]).toBeUndefined()
   })
 })

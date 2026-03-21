@@ -78,7 +78,13 @@ npm run typecheck
 npm run test
 ```
 
-If you want Tavily-backed research MCP tools, export `TAVILY_API_KEY` before launching OpenCode.
+Tavily and Context7 are wired as standard remote MCP servers by default.
+You can use the normal OpenCode MCP auth flow for them.
+
+Optional:
+
+- set `TAVILY_API_KEY` if you want Tavily to use bearer-token auth instead of the default remote MCP auth flow
+- set `CONTEXT7_API_KEY` if you want Context7 to send the official API-key header
 
 If you want full desktop control from `computer-use-agent`, install the Python desktop packages:
 

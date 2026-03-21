@@ -221,6 +221,11 @@ export interface ClawMcpServerConfig {
   environment?: Record<string, string>
   url?: string
   headers?: Record<string, string>
+  oauth?: false | {
+    clientId?: string
+    clientSecret?: string
+    scope?: string
+  }
   enabled?: boolean
   timeout?: number
 }
